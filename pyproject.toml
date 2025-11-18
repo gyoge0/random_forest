@@ -1,0 +1,55 @@
+[project]
+authors = [{name = "Yogesh Thambidurai", email = "yogesh@gyoge.com"}]
+dependencies = []
+name = "random_forest"
+requires-python = ">= 3.11"
+version = "0.1.0"
+
+[build-system]
+build-backend = "hatchling.build"
+requires = ["hatchling"]
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["osx-arm64"]
+
+[tool.pixi.pypi-dependencies]
+random_forest = { path = ".", editable = true }
+
+[tool.pixi.tasks]
+
+[tool.pixi.feature.dev.dependencies]
+ruff = "*"
+
+[tool.pixi.feature.dev.tasks]
+# F401: unused imports, I: isort
+# both of these should count as formatting for us
+format = "ruff check --select F401,I --fix . && ruff format ."
+check = "ruff check ."
+
+[tool.pixi.environments]
+dev = ["dev"]
+
+[tool.ruff.lint]
+preview = true
+select = [
+    # ruff defaults
+    "E4", "E7", "E9", "F",
+    # imports
+    "F401", "I",
+    # simplify statements
+    "SIM",
+    # comprehensions
+    "C4",
+    # builtins
+    "A",
+    # unused arguments
+    "ARG",
+    # numpy
+    "NPY",
+    # naming conventions
+    "N",
+    # python upgrades
+    "UP",
+]
+
