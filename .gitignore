@@ -1,0 +1,9 @@
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+.idea
+.DS_Store
+.hypothesis
+*.pyc
+__pycache__
