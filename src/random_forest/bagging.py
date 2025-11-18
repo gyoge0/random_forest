@@ -38,6 +38,7 @@ def build_bagged_tree(
     stopping_func: typing.Callable = _stop_too_deep,
     m: int | None = None,
     key: jax.Array | None = None,
+    verbose: bool = False,
 ):
     """Build multiple decision trees on bootstrap samples (bagging).
 
@@ -48,6 +49,7 @@ def build_bagged_tree(
         stopping_func: Function to determine when to stop splitting
         m: Number of random features to consider at each split. If None, considers all features.
         key: JAX random key for bootstrap sampling and feature selection
+        verbose: If True, show progress bar using tqdm
 
     Returns:
         BaggedTreeNode containing all the trees
@@ -58,7 +60,16 @@ def build_bagged_tree(
     num_samples = group.shape[1]
     trees = []
 
-    for i in range(bags):
+    # Setup progress bar if verbose
+    iterator = range(bags)
+    if verbose:
+        try:
+            from tqdm import tqdm
+            iterator = tqdm(iterator, desc="Building trees", unit="tree")
+        except ImportError:
+            pass  # Fall back to regular range if tqdm not available
+
+    for i in iterator:
         # Split key for bootstrap sampling and tree building
         key, subkey_bootstrap, subkey_tree = jax.random.split(key, 3)
 
