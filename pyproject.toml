@@ -16,10 +16,12 @@ platforms = ["osx-arm64"]
 [tool.pixi.pypi-dependencies]
 random_forest = { path = ".", editable = true }
 
-[tool.pixi.tasks]
+[tool.pixi.target.osx-arm64.pypi-dependencies]
+jax-metal = "==0.1.1"
 
 [tool.pixi.feature.dev.dependencies]
 ruff = "*"
+pixi-pycharm = "*"
 
 [tool.pixi.feature.dev.tasks]
 # F401: unused imports, I: isort
@@ -29,6 +31,10 @@ check = "ruff check ."
 
 [tool.pixi.environments]
 dev = ["dev"]
+
+[tool.pixi.dependencies]
+jax = "<=0.5.0"
+jaxlib = "<=0.5.0"
 
 [tool.ruff.lint]
 preview = true
