@@ -1,3 +1,4 @@
+import jax
 import jax.numpy as jnp
 
 from random_forest.build_tree import build_tree
@@ -150,3 +151,92 @@ def test_build_tree_chooses_best_feature():
     # Should choose feature 0 since it perfectly separates
     assert tree.feature == 0
     assert 2.0 < tree.threshold < 3.0
+
+
+def test_build_tree_with_random_features():
+    """Test that build_tree works with random feature selection."""
+    # Create data with multiple features
+    group = jnp.array(
+        [
+            [1.0, 2.0, 3.0, 4.0],  # feature 0
+            [0.0, 0.0, 1.0, 1.0],  # feature 1
+            [5.0, 5.0, 5.0, 5.0],  # feature 2 (useless)
+        ]
+    )
+    labels = jnp.array([[0, 0, 1, 1]])
+
+    # Build tree considering only 2 random features at each split
+    key = jax.random.PRNGKey(42)
+    tree = build_tree(group, labels, m=2, key=key)
+
+    # Should still create a valid tree
+    assert isinstance(tree, SplitNode)
+    # Should make correct predictions
+    assert tree.predict([1.5, 0.0, 5.0]) == 0
+    assert tree.predict([3.5, 1.0, 5.0]) == 1
+
+
+def test_build_tree_random_features_different_keys():
+    """Test that different random keys can produce different trees."""
+    group = jnp.array(
+        [
+            [1.0, 2.0, 3.0, 4.0],  # feature 0: perfect separator at 2.5
+            [0.0, 0.0, 1.0, 1.0],  # feature 1: also perfect separator at 0.5
+            [5.0, 6.0, 7.0, 8.0],  # feature 2: also perfect separator
+        ]
+    )
+    labels = jnp.array([[0, 0, 1, 1]])
+
+    # Build trees with different keys, considering only 1 feature
+    key1 = jax.random.PRNGKey(1)
+    key2 = jax.random.PRNGKey(2)
+
+    tree1 = build_tree(group, labels, m=1, key=key1)
+    tree2 = build_tree(group, labels, m=1, key=key2)
+
+    # Both should be valid trees
+    assert isinstance(tree1, SplitNode)
+    assert isinstance(tree2, SplitNode)
+
+    # They might use different features (not guaranteed, but likely)
+    # The important thing is they both make correct predictions
+    assert tree1.predict([1.5, 0.0, 5.0]) == 0
+    assert tree2.predict([1.5, 0.0, 5.0]) == 0
+
+
+def test_build_tree_m_equals_num_features():
+    """Test that m=num_features behaves similarly to no restriction."""
+    group = jnp.array(
+        [
+            [1.0, 2.0, 3.0, 4.0],
+            [5.0, 5.0, 5.0, 5.0],
+        ]
+    )
+    labels = jnp.array([[0, 0, 1, 1]])
+
+    # Build without restriction
+    tree_unrestricted = build_tree(group, labels)
+
+    # Build with m = num_features
+    key = jax.random.PRNGKey(0)
+    tree_restricted = build_tree(group, labels, m=2, key=key)
+
+    # Both should make same predictions
+    test_points = [[1.0, 5.0], [2.0, 5.0], [3.0, 5.0], [4.0, 5.0]]
+    for point in test_points:
+        assert tree_unrestricted.predict(point) == tree_restricted.predict(point)
+
+
+def test_build_tree_m_larger_than_features():
+    """Test that m > num_features is handled gracefully."""
+    group = jnp.array([[1.0, 2.0, 3.0, 4.0]])
+    labels = jnp.array([[0, 0, 1, 1]])
+
+    key = jax.random.PRNGKey(0)
+    # Request more features than available
+    tree = build_tree(group, labels, m=10, key=key)
+
+    # Should still work (will just use all available features)
+    assert isinstance(tree, SplitNode)
+    assert tree.predict([1.5]) == 0
+    assert tree.predict([3.5]) == 1
